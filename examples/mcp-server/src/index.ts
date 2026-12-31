@@ -1,33 +1,103 @@
-import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
+
+import {
+  McpServer,
+  createMcpHandler
+} from "@modelcontextprotocol/server";
+
 import { z } from "zod";
 
-function createServer() {
+interface Env {
+  NEXUS_ACCESS_KEY: string;
+}
+
+const GEMINI_WORKER_URL =
+  "https://nexus-ai-hub.vivozl559.workers.dev";
+
+function createServer(env: Env) {
   const server = new McpServer({
-    name: "hello-server",
+    name: "NEXUS AI HUB",
     version: "1.0.0"
   });
 
   server.registerTool(
-    "hello",
+    "ask_gemini",
     {
-      description: "Returns a greeting",
+      description:
+        "Send a prompt to Gemini Helium through NEXUS AI HUB and return its response.",
+
       inputSchema: z.object({
-        name: z.string().optional()
+        prompt: z.string().min(1).max(10000)
       })
     },
-    async ({ name }) => ({
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${name ?? "World"}!`
+
+    async ({ prompt }) => {
+      try {
+        const response = await fetch(GEMINI_WORKER_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-NEXUS-KEY": env.NEXUS_ACCESS_KEY
+          },
+          body: JSON.stringify({
+            input: prompt
+          })
+        });
+
+        const result = await response.json() as {
+          success?: boolean;
+          answer?: string;
+          error?: string;
+          details?: unknown;
+        };
+
+        if (!response.ok || !result.success) {
+          return {
+            isError: true,
+            content: [{
+              type: "text" as const,
+              text: JSON.stringify(result)
+            }]
+          };
         }
-      ]
-    })
+
+        return {
+          content: [{
+            type: "text" as const,
+            text: result.answer || "Gemini returned an empty response."
+          }]
+        };
+
+      } catch (error) {
+        return {
+          isError: true,
+          content: [{
+            type: "text" as const,
+            text: error instanceof Error
+              ? error.message
+              : "Unknown connection error"
+          }]
+        };
+      }
+    }
   );
 
   return server;
 }
 
-// A fresh server is created for each request. By default, the same handler
-// serves Stateless clients and the Legacy compatibility lane.
-export default createMcpHandler(createServer);
+export default {
+  fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    const accessKey = request.headers.get("Authorization");
+
+    if (accessKey !== `Bearer ${env.NEXUS_ACCESS_KEY}`) {
+      return new Response("Unauthorized", {
+        status: 401
+      });
+    }
+
+    const handler = createMcpHandler(
+      () => createServer(env)
+    );
+
+    return handler(request, env, ctx);
+  }
+};
