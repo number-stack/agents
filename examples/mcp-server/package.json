@@ -1,6 +1,7 @@
+
 {
-  "name": "@cloudflare/mcp-server-example",
-  "description": "Minimal stateless MCP server on Cloudflare Workers",
+  "name": "nexus-mcp",
+  "description": "NEXUS AI HUB MCP Server",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +11,7 @@
     "types": "cf workers types --no-include-runtime"
   },
   "dependencies": {
+    "agents": "^0.38.1",
     "@modelcontextprotocol/server": "2.4.0",
     "zod": "^4.6.7"
   },
