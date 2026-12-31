@@ -1,4 +1,3 @@
-
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
@@ -82,8 +81,25 @@ function createServer() {
 
 const handler = createMcpHandler(createServer);
 
+async function readMcpResponse(response: Response) {
+  const raw = await response.text();
+  try {
+    return JSON.parse(raw) as Record<string, any>;
+  } catch {
+    const dataLine = raw.split("\n").find(line => line.startsWith("data:"));
+    if (dataLine) {
+      try {
+        return JSON.parse(dataLine.slice(5).trim()) as Record<string, any>;
+      } catch {
+        // Return a structured parse failure below.
+      }
+    }
+    return { parseError: true, responseText: raw.slice(0, 1000) };
+  }
+}
+
 export default {
-  fetch(
+  async fetch(
     request: Request,
     bindings: Env,
     ctx: ExecutionContext
@@ -94,16 +110,104 @@ export default {
       });
     }
 
-    const authorization =
-      request.headers.get("Authorization");
+    const authorization = request.headers.get("Authorization");
 
-    if (
-      authorization !==
-      `Bearer ${bindings.NEXUS_MCP_TOKEN}`
-    ) {
+    if (authorization !== `Bearer ${bindings.NEXUS_MCP_TOKEN}`) {
       return new Response("Unauthorized", {
         status: 401
       });
+    }
+
+    const url = new URL(request.url);
+
+    if (url.pathname === "/self-test") {
+      if (request.method !== "POST") {
+        return Response.json({ success: false, error: "Use POST" }, { status: 405 });
+      }
+
+      try {
+        const commonHeaders = {
+          "Content-Type": "application/json",
+          "Accept": "application/json, text/event-stream",
+          "MCP-Protocol-Version": "2025-11-25"
+        };
+
+        const listRequest = new Request(new URL("/mcp", request.url), {
+          method: "POST",
+          headers: {
+            ...commonHeaders,
+            "Mcp-Method": "tools/list"
+          },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/list",
+            params: {}
+          })
+        });
+
+        const listResponse = await handler(listRequest, bindings, ctx);
+        const listResult = await readMcpResponse(listResponse);
+        const tools = (listResult.result?.tools ?? []) as Array<{ name?: string }>;
+        const toolFound = tools.some(tool => tool.name === "ask_gemini");
+
+        if (!listResponse.ok || !toolFound) {
+          return Response.json({
+            success: false,
+            stage: "tools/list",
+            http_status: listResponse.status,
+            ask_gemini_found: toolFound,
+            response: listResult
+          }, { status: 502 });
+        }
+
+        const callRequest = new Request(new URL("/mcp", request.url), {
+          method: "POST",
+          headers: {
+            ...commonHeaders,
+            "Mcp-Method": "tools/call",
+            "Mcp-Name": "ask_gemini"
+          },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 2,
+            method: "tools/call",
+            params: {
+              name: "ask_gemini",
+              arguments: {
+                prompt: "Reply with exactly: NEXUS MCP TEST SUCCESS"
+              }
+            }
+          })
+        });
+
+        const callResponse = await handler(callRequest, bindings, ctx);
+        const callResult = await readMcpResponse(callResponse);
+        const content = (callResult.result?.content ?? []) as Array<{ text?: string }>;
+        const answer = content.map(item => item.text ?? "").join("\n");
+        const geminiSuccess =
+          callResponse.ok &&
+          !callResult.error &&
+          !callResult.result?.isError &&
+          answer.includes("NEXUS MCP TEST SUCCESS");
+
+        return Response.json({
+          success: geminiSuccess,
+          authentication: "passed",
+          tools_list: listResponse.ok ? "passed" : "failed",
+          ask_gemini_registered: toolFound,
+          tools_call: callResponse.ok ? "completed" : "failed",
+          gemini_success: geminiSuccess,
+          answer: answer || undefined,
+          protocol: "2025-11-25 stateless HTTP"
+        }, { status: geminiSuccess ? 200 : 502 });
+      } catch (error) {
+        return Response.json({
+          success: false,
+          stage: "self-test",
+          error: error instanceof Error ? error.message : "Unknown error"
+        }, { status: 500 });
+      }
     }
 
     return handler(request, bindings, ctx);
