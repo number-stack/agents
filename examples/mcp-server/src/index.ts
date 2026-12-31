@@ -129,6 +129,7 @@ export default {
         const commonHeaders = {
           "Content-Type": "application/json",
           "Accept": "application/json, text/event-stream",
+          "Host": new URL(request.url).host,
           "MCP-Protocol-Version": "2025-11-25"
         };
 
