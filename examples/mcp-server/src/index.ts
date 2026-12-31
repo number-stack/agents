@@ -1,16 +1,13 @@
 
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
+import { env } from "cloudflare:workers";
 import { z } from "zod";
-
-interface Env {
-  NEXUS_ACCESS_KEY: string;
-}
 
 const GEMINI_WORKER_URL =
   "https://nexus-ai-hub.vivozl559.workers.dev";
 
-function createServer(env: Env) {
+function createServer() {
   const server = new McpServer({
     name: "NEXUS AI HUB",
     version: "1.0.0"
@@ -19,7 +16,8 @@ function createServer(env: Env) {
   server.registerTool(
     "ask_gemini",
     {
-      description: "Send a prompt to Gemini through NEXUS AI HUB.",
+      description:
+        "Send a prompt to Gemini through NEXUS AI HUB.",
       inputSchema: {
         prompt: z.string().min(1).max(10000)
       }
@@ -45,7 +43,7 @@ function createServer(env: Env) {
           isError: true,
           content: [{
             type: "text" as const,
-            text: JSON.stringify(result)
+            text: result.error || "Gemini request failed"
           }]
         };
       }
@@ -62,33 +60,24 @@ function createServer(env: Env) {
   return server;
 }
 
-const handler = createMcpHandler(
-  (_context) => {
-    throw new Error("Environment binding required");
-  }
-);
+const handler = createMcpHandler(createServer);
 
 export default {
-  fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    if (!env.NEXUS_ACCESS_KEY) {
-      return new Response("Missing NEXUS_ACCESS_KEY", {
+  fetch(request: Request, bindings: Env, ctx: ExecutionContext) {
+    if (!bindings.NEXUS_MCP_TOKEN) {
+      return new Response("Missing NEXUS_MCP_TOKEN", {
         status: 500
       });
     }
 
-    const authorization =
-      request.headers.get("Authorization");
+    const authorization = request.headers.get("Authorization");
 
-    if (authorization !== `Bearer ${env.NEXUS_ACCESS_KEY}`) {
+    if (authorization !== `Bearer ${bindings.NEXUS_MCP_TOKEN}`) {
       return new Response("Unauthorized", {
         status: 401
       });
     }
 
-    return createMcpHandler(() => createServer(env))(
-      request,
-      env,
-      ctx
-    );
+    return handler(request, bindings, ctx);
   }
 } satisfies ExportedHandler<Env>;
