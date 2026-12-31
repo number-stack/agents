@@ -20,7 +20,7 @@ function createServer(env: Env) {
     "ask_gemini",
     {
       description:
-        "Send instructions to Gemini Helium through NEXUS AI HUB and return its answer.",
+        "Send a prompt to Gemini through NEXUS AI HUB.",
       inputSchema: {
         prompt: z.string().min(1).max(10000)
       }
@@ -33,16 +33,13 @@ function createServer(env: Env) {
             "Content-Type": "application/json",
             "X-NEXUS-KEY": env.NEXUS_ACCESS_KEY
           },
-          body: JSON.stringify({
-            input: prompt
-          })
+          body: JSON.stringify({ input: prompt })
         });
 
         const result = await response.json() as {
           success?: boolean;
           answer?: string;
           error?: string;
-          details?: unknown;
         };
 
         if (!response.ok || !result.success) {
@@ -58,10 +55,9 @@ function createServer(env: Env) {
         return {
           content: [{
             type: "text" as const,
-            text: result.answer || "Gemini returned an empty response."
+            text: result.answer || "Empty response"
           }]
         };
-
       } catch (error) {
         return {
           isError: true,
@@ -69,7 +65,7 @@ function createServer(env: Env) {
             type: "text" as const,
             text: error instanceof Error
               ? error.message
-              : "Unknown connection error"
+              : "Connection error"
           }]
         };
       }
@@ -79,25 +75,20 @@ function createServer(env: Env) {
   return server;
 }
 
+const handler = createMcpHandler(
+  () => createServer(globalThis.env as Env)
+);
+
 export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    const url = new URL(request.url);
-
-    if (url.pathname === "/" && request.method === "GET") {
-      return new Response("NEXUS MCP SERVER ONLINE");
-    }
-
-    if (url.pathname !== "/mcp") {
-      return new Response("Not Found", { status: 404 });
-    }
-
+  fetch(request: Request, env: Env, ctx: ExecutionContext) {
     if (!env.NEXUS_ACCESS_KEY) {
       return new Response("Missing NEXUS_ACCESS_KEY", {
         status: 500
       });
     }
 
-    const authorization = request.headers.get("Authorization");
+    const authorization =
+      request.headers.get("Authorization");
 
     if (authorization !== `Bearer ${env.NEXUS_ACCESS_KEY}`) {
       return new Response("Unauthorized", {
@@ -105,10 +96,6 @@ export default {
       });
     }
 
-    const handler = createMcpHandler(
-      () => createServer(env)
-    );
-
     return handler(request, env, ctx);
   }
-};
+} satisfies ExportedHandler<Env>;
