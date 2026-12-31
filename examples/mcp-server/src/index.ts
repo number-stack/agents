@@ -1,9 +1,6 @@
 
-import {
-  McpServer,
-  createMcpHandler
-} from "@modelcontextprotocol/server";
-
+import { McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 
 interface Env {
@@ -23,13 +20,11 @@ function createServer(env: Env) {
     "ask_gemini",
     {
       description:
-        "Send a prompt to Gemini Helium through NEXUS AI HUB and return its response.",
-
-      inputSchema: z.object({
+        "Send instructions to Gemini Helium through NEXUS AI HUB and return its answer.",
+      inputSchema: {
         prompt: z.string().min(1).max(10000)
-      })
+      }
     },
-
     async ({ prompt }) => {
       try {
         const response = await fetch(GEMINI_WORKER_URL, {
@@ -85,10 +80,26 @@ function createServer(env: Env) {
 }
 
 export default {
-  fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    const accessKey = request.headers.get("Authorization");
+  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    const url = new URL(request.url);
 
-    if (accessKey !== `Bearer ${env.NEXUS_ACCESS_KEY}`) {
+    if (url.pathname === "/" && request.method === "GET") {
+      return new Response("NEXUS MCP SERVER ONLINE");
+    }
+
+    if (url.pathname !== "/mcp") {
+      return new Response("Not Found", { status: 404 });
+    }
+
+    if (!env.NEXUS_ACCESS_KEY) {
+      return new Response("Missing NEXUS_ACCESS_KEY", {
+        status: 500
+      });
+    }
+
+    const authorization = request.headers.get("Authorization");
+
+    if (authorization !== `Bearer ${env.NEXUS_ACCESS_KEY}`) {
       return new Response("Unauthorized", {
         status: 401
       });
