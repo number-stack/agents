@@ -111,17 +111,16 @@ export default {
     }
 
     const url = new URL(request.url);
-    const oneTimeSelfTest = url.pathname === "/__one_time_self_test_5d8b3bc63f3c5fa00444f537f563eb204d2b3083e71d951057ed853bd8624145" && request.method === "GET";
     const authorization = request.headers.get("Authorization");
 
-    if (!oneTimeSelfTest && authorization !== `Bearer ${bindings.NEXUS_MCP_TOKEN}`) {
+    if (authorization !== `Bearer ${bindings.NEXUS_MCP_TOKEN}`) {
       return new Response("Unauthorized", {
         status: 401
       });
     }
 
-    if (url.pathname === "/self-test" || oneTimeSelfTest) {
-      if (request.method !== "POST" && !oneTimeSelfTest) {
+    if (url.pathname === "/self-test") {
+      if (request.method !== "POST") {
         return Response.json({ success: false, error: "Use POST" }, { status: 405 });
       }
 
