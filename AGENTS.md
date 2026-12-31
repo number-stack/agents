@@ -2,6 +2,7 @@
 
 The Cloudflare Agents SDK: packages, examples and docs in one pnpm workspace. Needs Node 24.
 
+- For coding tasks, also follow [Ponytail](.agents/skills/ponytail/SKILL.md): prefer the smallest complete solution; inspect existing code first; preserve validation, error handling, security, accessibility, and required tests.
 - Before you finish, run `pnpm run check` and the tests for what you changed. `check` doesn't run tests.
 - Running examples use the packages' built output. Rebuild a package to see your change.
 - If users will notice a change to a published package, add a one-line changeset that links to the docs.
