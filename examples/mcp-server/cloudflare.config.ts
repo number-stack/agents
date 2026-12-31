@@ -6,7 +6,7 @@ export default defineConfig({
   worker: {
     name: "nexus-mcp",
     compatibilityDate: "2026-06-11",
-    compatibilityFlags: ["nodejs_compat"],
+    compatibilityFlags: ["nodejs_compat", "global_fetch_strictly_public"],
     entrypoint,
     observability: {
       logs: {
