@@ -19,56 +19,43 @@ function createServer(env: Env) {
   server.registerTool(
     "ask_gemini",
     {
-      description:
-        "Send a prompt to Gemini through NEXUS AI HUB.",
+      description: "Send a prompt to Gemini through NEXUS AI HUB.",
       inputSchema: {
         prompt: z.string().min(1).max(10000)
       }
     },
     async ({ prompt }) => {
-      try {
-        const response = await fetch(GEMINI_WORKER_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-NEXUS-KEY": env.NEXUS_ACCESS_KEY
-          },
-          body: JSON.stringify({ input: prompt })
-        });
+      const response = await fetch(GEMINI_WORKER_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-NEXUS-KEY": env.NEXUS_ACCESS_KEY
+        },
+        body: JSON.stringify({ input: prompt })
+      });
 
-        const result = await response.json() as {
-          success?: boolean;
-          answer?: string;
-          error?: string;
-        };
+      const result = await response.json() as {
+        success?: boolean;
+        answer?: string;
+        error?: string;
+      };
 
-        if (!response.ok || !result.success) {
-          return {
-            isError: true,
-            content: [{
-              type: "text" as const,
-              text: JSON.stringify(result)
-            }]
-          };
-        }
-
-        return {
-          content: [{
-            type: "text" as const,
-            text: result.answer || "Empty response"
-          }]
-        };
-      } catch (error) {
+      if (!response.ok || !result.success) {
         return {
           isError: true,
           content: [{
             type: "text" as const,
-            text: error instanceof Error
-              ? error.message
-              : "Connection error"
+            text: JSON.stringify(result)
           }]
         };
       }
+
+      return {
+        content: [{
+          type: "text" as const,
+          text: result.answer || "Empty response"
+        }]
+      };
     }
   );
 
@@ -76,7 +63,9 @@ function createServer(env: Env) {
 }
 
 const handler = createMcpHandler(
-  () => createServer(globalThis.env as Env)
+  (_context) => {
+    throw new Error("Environment binding required");
+  }
 );
 
 export default {
@@ -96,6 +85,10 @@ export default {
       });
     }
 
-    return handler(request, env, ctx);
+    return createMcpHandler(() => createServer(env))(
+      request,
+      env,
+      ctx
+    );
   }
 } satisfies ExportedHandler<Env>;
