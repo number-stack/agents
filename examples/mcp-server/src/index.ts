@@ -4,8 +4,16 @@ import { createMcpHandler } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 
+interface Env {
+  NEXUS_MCP_TOKEN: string;
+}
+
 const GEMINI_WORKER_URL =
   "https://nexus-ai-hub.vivozl559.workers.dev";
+
+const geminiEnv = env as unknown as {
+  NEXUS_ACCESS_KEY: string;
+};
 
 function createServer() {
   const server = new McpServer({
@@ -23,37 +31,49 @@ function createServer() {
       }
     },
     async ({ prompt }) => {
-      const response = await fetch(GEMINI_WORKER_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-NEXUS-KEY": env.NEXUS_ACCESS_KEY
-        },
-        body: JSON.stringify({ input: prompt })
-      });
+      try {
+        const response = await fetch(GEMINI_WORKER_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-NEXUS-KEY": geminiEnv.NEXUS_ACCESS_KEY
+          },
+          body: JSON.stringify({ input: prompt })
+        });
 
-      const result = await response.json() as {
-        success?: boolean;
-        answer?: string;
-        error?: string;
-      };
+        const result = await response.json() as {
+          success?: boolean;
+          answer?: string;
+          error?: string;
+        };
 
-      if (!response.ok || !result.success) {
+        if (!response.ok || !result.success) {
+          return {
+            isError: true,
+            content: [{
+              type: "text" as const,
+              text: result.error || "Gemini request failed"
+            }]
+          };
+        }
+
+        return {
+          content: [{
+            type: "text" as const,
+            text: result.answer || "Empty response"
+          }]
+        };
+      } catch (error) {
         return {
           isError: true,
           content: [{
             type: "text" as const,
-            text: result.error || "Gemini request failed"
+            text: error instanceof Error
+              ? error.message
+              : "Unknown error"
           }]
         };
       }
-
-      return {
-        content: [{
-          type: "text" as const,
-          text: result.answer || "Empty response"
-        }]
-      };
     }
   );
 
@@ -63,16 +83,24 @@ function createServer() {
 const handler = createMcpHandler(createServer);
 
 export default {
-  fetch(request: Request, bindings: Env, ctx: ExecutionContext) {
+  fetch(
+    request: Request,
+    bindings: Env,
+    ctx: ExecutionContext
+  ) {
     if (!bindings.NEXUS_MCP_TOKEN) {
       return new Response("Missing NEXUS_MCP_TOKEN", {
         status: 500
       });
     }
 
-    const authorization = request.headers.get("Authorization");
+    const authorization =
+      request.headers.get("Authorization");
 
-    if (authorization !== `Bearer ${bindings.NEXUS_MCP_TOKEN}`) {
+    if (
+      authorization !==
+      `Bearer ${bindings.NEXUS_MCP_TOKEN}`
+    ) {
       return new Response("Unauthorized", {
         status: 401
       });
