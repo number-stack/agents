@@ -16,7 +16,7 @@ test("status forwards through Cloudflare Access", async () => {
     async (_input, init) => {
       headers = new Headers(init?.headers);
       return Response.json({ status: "ready" });
-    }
+    },
   );
 
   assert.equal(response?.status, 200);
@@ -68,9 +68,9 @@ test("multiple devices require an explicit device serial", async () => {
       Response.json({
         devices: [
           { serial: "device-1", state: "device" },
-          { serial: "device-2", state: "device" }
-        ]
-      })
+          { serial: "device-2", state: "device" },
+        ],
+      }),
   );
 
   assert.equal(response?.status, 409);
