@@ -25,7 +25,7 @@ test("status forwards through Cloudflare Access", async () => {
 });
 
 test("task submission selects the only connected device and uses Pro verification", async () => {
-  const calls: Array<{ url: string; body?: JsonValue }> = [];
+  const calls: Array<{ url: string; body?: Record<string, unknown> }> = [];
   const response = await handleMobileRequest(
     new Request("https://nexus.example.com/api/mobile/tasks", {
       method: "POST",
@@ -35,7 +35,7 @@ test("task submission selects the only connected device and uses Pro verificatio
     env,
     async (input, init) => {
       const url = String(input);
-      const body = init?.body ? (JSON.parse(String(init.body)) as JsonValue) : undefined;
+      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
       calls.push({ url, body });
       if (url.endsWith("/api/devices")) {
         return Response.json({ devices: [{ serial: "device-1", state: "device", model: "Android" }] });
@@ -88,4 +88,3 @@ test("insecure ARTEMIS URLs are rejected", async () => {
   assert.equal(response?.status, 503);
 });
 
-type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };

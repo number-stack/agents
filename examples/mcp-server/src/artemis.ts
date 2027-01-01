@@ -163,7 +163,7 @@ export async function handleMobileRequest(
       return jsonError("No Android device is connected to ARTEMIS.", 409);
     }
 
-    let selected: JsonObject | undefined;
+    let selected: JsonObject;
     if (typeof requestedSerial === "string") {
       selected = devices.find((device) => deviceSerial(device) === requestedSerial.trim());
       if (!selected) return jsonError("The requested device_serial is not connected.", 400);
@@ -179,9 +179,12 @@ export async function handleMobileRequest(
       });
     }
 
+    const selectedSerial = deviceSerial(selected);
+    if (!selectedSerial) return jsonError("ARTEMIS returned a device without a serial number.", 502);
+
     if (isDeviceUnavailable(selected)) {
       return jsonError("The selected Android device is busy or unavailable.", 409, {
-        device_serial: deviceSerial(selected)
+        device_serial: selectedSerial
       });
     }
 
@@ -210,7 +213,7 @@ export async function handleMobileRequest(
         success: true,
         task_id: firstTask.task_id ?? firstTask.session_id ?? firstTask.id,
         status: firstTask.status ?? response?.status ?? "queued",
-        device_serial: deviceSerial(selected)
+        device_serial: selectedSerial
       },
       { status: 202 }
     );
