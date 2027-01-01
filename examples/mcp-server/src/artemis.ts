@@ -35,7 +35,7 @@ function getArtemisConfig(env: ArtemisBindings) {
       Accept: "application/json",
       "CF-Access-Client-Id": env.ARTEMIS_ACCESS_CLIENT_ID,
       "CF-Access-Client-Secret": env.ARTEMIS_ACCESS_CLIENT_SECRET,
-    }
+    },
   };
 }
 
@@ -77,7 +77,7 @@ async function callArtemis(
       data: {
         success: false,
         error: error instanceof Error ? error.message : "Could not reach ARTEMIS.",
-      }
+      },
     };
   }
 }
@@ -179,12 +179,13 @@ export async function handleMobileRequest(
         "More than one Android device is connected; select device_serial explicitly.",
         409,
         {
-        devices: devices.map((device) => ({
-          serial: deviceSerial(device),
-          model: device.model ?? null,
-          state: device.state ?? device.status ?? "unknown"
-        })),
-      });
+          devices: devices.map((device) => ({
+            serial: deviceSerial(device),
+            model: device.model ?? null,
+            state: device.state ?? device.status ?? "unknown",
+          })),
+        },
+      );
     }
 
     if (!selected) return jsonError("No eligible Android device was selected.", 409);
