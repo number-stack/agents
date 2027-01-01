@@ -44,7 +44,7 @@ async function callArtemis(
   path: string,
   method: "GET" | "POST" = "GET",
   body?: JsonObject,
-  fetcher: Fetcher = fetch
+  fetcher: Fetcher = fetch,
 ): Promise<UpstreamResult> {
   try {
     const config = getArtemisConfig(env);
@@ -52,9 +52,9 @@ async function callArtemis(
       method,
       headers: {
         ...config.headers,
-        ...(body ? { "Content-Type": "application/json" } : {})
+        ...(body ? { "Content-Type": "application/json" } : {}),
       },
-      ...(body ? { body: JSON.stringify(body) } : {})
+      ...(body ? { body: JSON.stringify(body) } : {}),
     });
     const raw = await response.text();
     let data: unknown = null;
@@ -117,7 +117,7 @@ function validTaskId(value: string): boolean {
 export async function handleMobileRequest(
   request: Request,
   env: ArtemisBindings,
-  fetcher: Fetcher = fetch
+  fetcher: Fetcher = fetch,
 ): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/mobile/")) return null;
@@ -197,7 +197,7 @@ export async function handleMobileRequest(
 
     if (isDeviceUnavailable(selected)) {
       return jsonError("The selected Android device is busy or unavailable.", 409, {
-        device_serial: selectedSerial
+        device_serial: selectedSerial,
       });
     }
 
@@ -207,7 +207,7 @@ export async function handleMobileRequest(
       profile,
       session_id: taskId,
       ingress: "nexus_http",
-      device_serial: selectedSerial
+      device_serial: selectedSerial,
     };
     if (profile === "pro") taskBody.verification_level = "final";
 
@@ -226,9 +226,9 @@ export async function handleMobileRequest(
         success: true,
         task_id: firstTask.task_id ?? firstTask.session_id ?? firstTask.id,
         status: firstTask.status ?? response?.status ?? "queued",
-        device_serial: selectedSerial
+        device_serial: selectedSerial,
       },
-      { status: 202 }
+      { status: 202 },
     );
   }
 
