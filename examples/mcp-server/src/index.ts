@@ -2,9 +2,13 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
+import { handleMobileRequest } from "./artemis";
 
 interface Env {
   NEXUS_MCP_TOKEN: string;
+  ARTEMIS_BASE_URL?: string;
+  ARTEMIS_ACCESS_CLIENT_ID?: string;
+  ARTEMIS_ACCESS_CLIENT_SECRET?: string;
 }
 
 const GEMINI_WORKER_URL = "https://nexus-ai-hub.vivozl559.workers.dev";
@@ -127,6 +131,9 @@ export default {
         status: 401
       });
     }
+
+    const mobileResponse = await handleMobileRequest(request, bindings);
+    if (mobileResponse) return mobileResponse;
 
     if (url.pathname === "/self-test") {
       if (request.method !== "POST") {

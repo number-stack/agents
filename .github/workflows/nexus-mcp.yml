@@ -66,6 +66,9 @@ jobs:
       - name: Build Cloudflare Agents package
         run: pnpm --filter agents build
 
+      - name: Test NEXUS ARTEMIS HTTP adapter
+        run: pnpm --filter nexus-mcp test
+
       - name: Typecheck NEXUS MCP
         run: pnpm --filter nexus-mcp typecheck
 

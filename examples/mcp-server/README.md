@@ -1,45 +1,52 @@
-# Minimal MCP server on Cloudflare Workers
+# NEXUS AI HUB
 
-A stateless MCP server using the MCP SDK directly, without the Agents SDK. One factory and one handler serve Stateless clients and Legacy compatibility requests.
+NEXUS exposes its existing Gemini integration and a separate authenticated HTTP API for Android automation through Google ARTEMIS. The ARTEMIS integration uses ordinary HTTPS requests; it does not add ARTEMIS tools to the MCP server.
 
-```ts
-import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
-import { z } from "zod";
+## Android automation API
 
-function createServer() {
-  const server = new McpServer({
-    name: "hello-server",
-    version: "1.0.0"
-  });
+All routes require the existing NEXUS bearer token:
 
-  server.registerTool(
-    "hello",
-    {
-      description: "Returns a greeting",
-      inputSchema: z.object({ name: z.string().optional() })
-    },
-    async ({ name }) => ({
-      content: [{ type: "text", text: `Hello, ${name ?? "World"}!` }]
-    })
-  );
+```http
+Authorization: Bearer <NEXUS_MCP_TOKEN>
+```
 
-  return server;
+Configure these Worker secrets/variables:
+
+- `ARTEMIS_BASE_URL`: the HTTPS URL of an ARTEMIS host protected by Cloudflare Access.
+- `ARTEMIS_ACCESS_CLIENT_ID`: Cloudflare Access service-token client ID.
+- `ARTEMIS_ACCESS_CLIENT_SECRET`: Cloudflare Access service-token secret.
+
+The Worker sends the Access service-token headers to ARTEMIS. Do not expose the ARTEMIS daemon directly to the public internet: its current administration API does not provide built-in remote authentication. Put it behind Cloudflare Access (for example, using a Cloudflare Tunnel and a Service Auth policy). Keep the service-token secret only in Worker secrets.
+
+### Routes
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/api/mobile/status` | Check ARTEMIS scheduler health |
+| GET | `/api/mobile/readiness` | Check ARTEMIS host and device readiness |
+| GET | `/api/mobile/devices` | List connected Android devices |
+| POST | `/api/mobile/tasks` | Submit an automation task |
+| GET | `/api/mobile/tasks/:task_id` | Read task status/result |
+| POST | `/api/mobile/tasks/:task_id/stop` | Request task cancellation |
+
+Submit a task:
+
+```http
+POST /api/mobile/tasks
+Authorization: Bearer <NEXUS_MCP_TOKEN>
+Content-Type: application/json
+
+{
+  "goal": "Open Settings and read the Wi-Fi status.",
+  "profile": "pro",
+  "device_serial": "optional-when-only-one-device-is-connected"
 }
-
-export default createMcpHandler(createServer);
 ```
 
-`createMcpHandler` creates a fresh server for every request. Its default `legacy: "stateless"` behavior provides 2025 wire compatibility without sessions, Durable Objects, storage, or a second tool definition.
+The default profile is `pro`, which requests final verification. If exactly one device is connected, NEXUS selects it automatically. If multiple devices are connected, the caller must provide `device_serial`; busy, offline, or unauthorized devices are rejected.
 
-## Run
+## Host requirements and current limitation
 
-```sh
-npm install
-npm run dev
-```
+ARTEMIS is a host-side Python application (Python 3.12+, ADB and its toolchain) that controls a connected Android device. NEXUS on Cloudflare Workers cannot run ADB or host ARTEMIS itself. A separate reachable ARTEMIS host is required.
 
-Connect an MCP client or the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) to `http://localhost:8787/mcp`.
-
-Use `createMcpHandler(createServer, { legacy: "reject" })` instead if the endpoint should accept only MCP `2026-07-28`.
-
-For Agents-owned route matching, CORS, OAuth context bridging, and temporary SDK v1 application compatibility, see [`mcp-worker`](../mcp-worker/).
+The ARTEMIS daemon API is not safe to expose directly. The supported deployment shape for this adapter is an HTTPS endpoint protected by Cloudflare Access Service Auth. The current ARTEMIS Python SDK is useful for a Python host, but this Worker adapter calls the documented HTTP endpoints directly and adds no Python or MCP dependency.
