@@ -20,7 +20,7 @@ function jsonError(error: string, status: number, extra: JsonObject = {}): Respo
 function getArtemisConfig(env: ArtemisBindings) {
   if (!env.ARTEMIS_BASE_URL || !env.ARTEMIS_ACCESS_CLIENT_ID || !env.ARTEMIS_ACCESS_CLIENT_SECRET) {
     throw new Error(
-      "ARTEMIS is not configured. Set ARTEMIS_BASE_URL and the Cloudflare Access service-token secrets.",
+      "ARTEMIS is not configured. Set its HTTPS URL and Cloudflare Access service-token secrets.",
     );
   }
 
