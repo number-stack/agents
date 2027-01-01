@@ -5,7 +5,7 @@ import { handleMobileRequest } from "./artemis.ts";
 const env = {
   ARTEMIS_BASE_URL: "https://phone.example.com",
   ARTEMIS_ACCESS_CLIENT_ID: "test-client-id",
-  ARTEMIS_ACCESS_CLIENT_SECRET: "test-client-secret"
+  ARTEMIS_ACCESS_CLIENT_SECRET: "test-client-secret",
 };
 
 test("status forwards through Cloudflare Access", async () => {
@@ -38,11 +38,13 @@ test("task submission selects the only connected device and uses Pro verificatio
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       calls.push({ url, body });
       if (url.endsWith("/api/devices")) {
-        return Response.json({ devices: [{ serial: "device-1", state: "device", model: "Android" }] });
+        return Response.json({
+          devices: [{ serial: "device-1", state: "device", model: "Android" }],
+        });
       }
       return Response.json({
         status: "queued",
-        tasks: [{ session_id: body?.session_id, status: "queued" }]
+        tasks: [{ session_id: body?.session_id, status: "queued" }],
       });
     }
   );
