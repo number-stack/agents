@@ -83,15 +83,26 @@ function createServer() {
 
 const handler = createMcpHandler(createServer);
 
-async function readMcpResponse(response: Response) {
+interface McpResponse {
+  result?: {
+    tools?: Array<{ name?: string }>;
+    content?: Array<{ text?: string }>;
+    isError?: boolean;
+  };
+  error?: unknown;
+  parseError?: boolean;
+  responseText?: string;
+}
+
+async function readMcpResponse(response: Response): Promise<McpResponse> {
   const raw = await response.text();
   try {
-    return JSON.parse(raw) as Record<string, any>;
+    return JSON.parse(raw) as McpResponse;
   } catch {
     const dataLine = raw.split("\n").find((line) => line.startsWith("data:"));
     if (dataLine) {
       try {
-        return JSON.parse(dataLine.slice(5).trim()) as Record<string, any>;
+        return JSON.parse(dataLine.slice(5).trim()) as McpResponse;
       } catch {
         // Return a structured parse failure below.
       }
@@ -149,9 +160,7 @@ export default {
 
         const listResponse = await handler(listRequest, bindings, ctx);
         const listResult = await readMcpResponse(listResponse);
-        const tools = (listResult.result?.tools ?? []) as Array<{
-          name?: string;
-        }>;
+        const tools = listResult.result?.tools ?? [];
         const toolFound = tools.some((tool) => tool.name === "ask_gemini");
 
         if (!listResponse.ok || !toolFound) {
@@ -189,9 +198,7 @@ export default {
 
         const callResponse = await handler(callRequest, bindings, ctx);
         const callResult = await readMcpResponse(callResponse);
-        const content = (callResult.result?.content ?? []) as Array<{
-          text?: string;
-        }>;
+        const content = callResult.result?.content ?? [];
         const answer = content.map((item) => item.text ?? "").join("\n");
         const geminiSuccess =
           callResponse.ok &&
