@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { handleMobileRequest } from "./artemis";
+import { handleMobileRequest } from "./artemis.ts";
 
 const env = {
   ARTEMIS_BASE_URL: "https://phone.example.com",
@@ -9,7 +9,7 @@ const env = {
 };
 
 test("status forwards through Cloudflare Access", async () => {
-  let headers: Headers | undefined;
+  let headers;
   const response = await handleMobileRequest(
     new Request("https://nexus.example.com/api/mobile/status"),
     env,
@@ -25,7 +25,7 @@ test("status forwards through Cloudflare Access", async () => {
 });
 
 test("task submission selects the only connected device and uses Pro verification", async () => {
-  const calls: Array<{ url: string; body?: Record<string, unknown> }> = [];
+  const calls = [];
   const response = await handleMobileRequest(
     new Request("https://nexus.example.com/api/mobile/tasks", {
       method: "POST",
@@ -35,7 +35,7 @@ test("task submission selects the only connected device and uses Pro verificatio
     env,
     async (input, init) => {
       const url = String(input);
-      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       calls.push({ url, body });
       if (url.endsWith("/api/devices")) {
         return Response.json({ devices: [{ serial: "device-1", state: "device", model: "Android" }] });
@@ -72,7 +72,7 @@ test("multiple devices require an explicit device serial", async () => {
   );
 
   assert.equal(response?.status, 409);
-  const body = (await response?.json()) as { error: string };
+  const body = await response.json();
   assert.match(body.error, /select device_serial/);
 });
 
@@ -87,4 +87,3 @@ test("insecure ARTEMIS URLs are rejected", async () => {
 
   assert.equal(response?.status, 503);
 });
-

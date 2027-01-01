@@ -7,7 +7,7 @@
     "dev": "cf dev",
     "deploy": "cf deploy",
     "typecheck": "cf workers types --no-include-runtime && tsc --noEmit",
-    "test": "tsx --test src/artemis.test.ts",
+    "test": "node --experimental-strip-types --test src/artemis.test.mjs",
     "types": "cf workers types --no-include-runtime"
   },
   "dependencies": {
