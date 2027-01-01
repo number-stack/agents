@@ -19,7 +19,9 @@ function jsonError(error: string, status: number, extra: JsonObject = {}): Respo
 
 function getArtemisConfig(env: ArtemisBindings) {
   if (!env.ARTEMIS_BASE_URL || !env.ARTEMIS_ACCESS_CLIENT_ID || !env.ARTEMIS_ACCESS_CLIENT_SECRET) {
-    throw new Error("ARTEMIS is not configured. Set ARTEMIS_BASE_URL and the Cloudflare Access service-token secrets.");
+    throw new Error(
+      "ARTEMIS is not configured. Set ARTEMIS_BASE_URL and the Cloudflare Access service-token secrets.",
+    );
   }
 
   const url = new URL(env.ARTEMIS_BASE_URL);
@@ -32,7 +34,7 @@ function getArtemisConfig(env: ArtemisBindings) {
     headers: {
       Accept: "application/json",
       "CF-Access-Client-Id": env.ARTEMIS_ACCESS_CLIENT_ID,
-      "CF-Access-Client-Secret": env.ARTEMIS_ACCESS_CLIENT_SECRET
+      "CF-Access-Client-Secret": env.ARTEMIS_ACCESS_CLIENT_SECRET,
     }
   };
 }
@@ -74,7 +76,7 @@ async function callArtemis(
       status: 503,
       data: {
         success: false,
-        error: error instanceof Error ? error.message : "Could not reach ARTEMIS."
+        error: error instanceof Error ? error.message : "Could not reach ARTEMIS.",
       }
     };
   }
@@ -152,7 +154,10 @@ export async function handleMobileRequest(
     if (profile !== "flash" && profile !== "pro") {
       return jsonError("profile must be flash or pro.", 400);
     }
-    if (requestedSerial !== undefined && (typeof requestedSerial !== "string" || !requestedSerial.trim())) {
+    if (
+      requestedSerial !== undefined &&
+      (typeof requestedSerial !== "string" || !requestedSerial.trim())
+    ) {
       return jsonError("device_serial must be a non-empty string when provided.", 400);
     }
 
@@ -170,19 +175,24 @@ export async function handleMobileRequest(
     } else if (devices.length === 1) {
       selected = devices[0];
     } else {
-      return jsonError("More than one Android device is connected; select device_serial explicitly.", 409, {
+      return jsonError(
+        "More than one Android device is connected; select device_serial explicitly.",
+        409,
+        {
         devices: devices.map((device) => ({
           serial: deviceSerial(device),
           model: device.model ?? null,
           state: device.state ?? device.status ?? "unknown"
-        }))
+        })),
       });
     }
 
     if (!selected) return jsonError("No eligible Android device was selected.", 409);
 
     const selectedSerial = deviceSerial(selected);
-    if (!selectedSerial) return jsonError("ARTEMIS returned a device without a serial number.", 502);
+    if (!selectedSerial) {
+      return jsonError("ARTEMIS returned a device without a serial number.", 502);
+    }
 
     if (isDeviceUnavailable(selected)) {
       return jsonError("The selected Android device is busy or unavailable.", 409, {
