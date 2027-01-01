@@ -20,14 +20,14 @@ The Worker sends the Access service-token headers to ARTEMIS. Do not expose the 
 
 ### Routes
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| GET | `/api/mobile/status` | Check ARTEMIS scheduler health |
-| GET | `/api/mobile/readiness` | Check ARTEMIS host and device readiness |
-| GET | `/api/mobile/devices` | List connected Android devices |
-| POST | `/api/mobile/tasks` | Submit an automation task |
-| GET | `/api/mobile/tasks/:task_id` | Read task status/result |
-| POST | `/api/mobile/tasks/:task_id/stop` | Request task cancellation |
+| Method | Route                             | Purpose                          |
+| ------ | --------------------------------- | -------------------------------- |
+| GET    | `/api/mobile/status`              | Check ARTEMIS scheduler health   |
+| GET    | `/api/mobile/readiness`           | Check ARTEMIS host and device readiness |
+| GET    | `/api/mobile/devices`             | List connected Android devices   |
+| POST   | `/api/mobile/tasks`               | Submit an automation task        |
+| GET    | `/api/mobile/tasks/:task_id`      | Read task status/result          |
+| POST   | `/api/mobile/tasks/:task_id/stop` | Request task cancellation       |
 
 Submit a task:
 
