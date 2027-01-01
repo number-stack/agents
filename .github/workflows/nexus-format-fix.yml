@@ -24,12 +24,15 @@ jobs:
         with:
           node-version: 24
       - run: pnpm install --filter @cloudflare/agents-repo --frozen-lockfile
-      - run: pnpm exec oxfmt --write .agents/skills/ponytail/SKILL.md .github/workflows/update-lockfile.yml examples/mcp-server/cloudflare.config.ts examples/mcp-server/package.json examples/mcp-server/src/index.ts
+      - name: Format files
+        run: |
+          pnpm exec oxfmt --write .agents/skills/ponytail/SKILL.md .github/workflows/update-lockfile.yml examples/mcp-server/cloudflare.config.ts examples/mcp-server/package.json examples/mcp-server/src/index.ts
+          cat .github/workflows/update-lockfile.yml
       - name: Commit formatted files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .agents/skills/ponytail/SKILL.md .github/workflows/update-lockfile.yml examples/mcp-server/cloudflare.config.ts examples/mcp-server/package.json examples/mcp-server/src/index.ts
+          git add .agents/skills/ponytail/SKILL.md examples/mcp-server/cloudflare.config.ts examples/mcp-server/package.json examples/mcp-server/src/index.ts
           if ! git diff --cached --quiet; then
             git commit -m "Format NEXUS MCP and Ponytail files"
             git push origin HEAD:fix/nexus-mcp-dependency-order
