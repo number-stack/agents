@@ -5,7 +5,7 @@ import { handleMobileRequest } from "./artemis.ts";
 const env = {
   ARTEMIS_BASE_URL: "https://phone.example.com",
   ARTEMIS_ACCESS_CLIENT_ID: "test-client-id",
-  ARTEMIS_ACCESS_CLIENT_SECRET: "test-client-secret",
+  ARTEMIS_ACCESS_CLIENT_SECRET: "test-client-secret"
 };
 
 test("status forwards through Cloudflare Access", async () => {
@@ -16,7 +16,7 @@ test("status forwards through Cloudflare Access", async () => {
     async (_input, init) => {
       headers = new Headers(init?.headers);
       return Response.json({ status: "ready" });
-    },
+    }
   );
 
   assert.equal(response?.status, 200);
@@ -39,12 +39,12 @@ test("task submission selects the only connected device and uses Pro verificatio
       calls.push({ url, body });
       if (url.endsWith("/api/devices")) {
         return Response.json({
-          devices: [{ serial: "device-1", state: "device", model: "Android" }],
+          devices: [{ serial: "device-1", state: "device", model: "Android" }]
         });
       }
       return Response.json({
         status: "queued",
-        tasks: [{ session_id: body?.session_id, status: "queued" }],
+        tasks: [{ session_id: body?.session_id, status: "queued" }]
       });
     }
   );
@@ -68,9 +68,9 @@ test("multiple devices require an explicit device serial", async () => {
       Response.json({
         devices: [
           { serial: "device-1", state: "device" },
-          { serial: "device-2", state: "device" },
-        ],
-      }),
+          { serial: "device-2", state: "device" }
+        ]
+      })
   );
 
   assert.equal(response?.status, 409);
